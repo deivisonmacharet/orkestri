@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  orkestri-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: orkestri-backend
+    environment:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_USER=root
+      - DB_PASSWORD=password
+      - DB_NAME=orkestri
+      - SECRET_KEY=your-production-secret-key-change-this-min-32-chars-long
+    networks:
+      - traefik-net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.orkestri-backend.rule=Host(`api.orkestri.local`)"
+      - "traefik.http.routers.orkestri-backend.entrypoints=web"
+      - "traefik.http.services.orkestri-backend.loadbalancer.server.port=8000"
+    restart: unless-stopped
+    depends_on:
+      - mysql
+
+  orkestri-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: orkestri-frontend
+    networks:
+      - traefik-net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.orkestri-frontend.rule=Host(`orkestri.local`)"
+      - "traefik.http.routers.orkestri-frontend.entrypoints=web"
+      - "traefik.http.services.orkestri-frontend.loadbalancer.server.port=80"
+    restart: unless-stopped
+
+networks:
+  traefik-net:
+    external: true
